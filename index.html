@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Het Verhaal</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night-deep: #050810;
+    --night-mid: #0a0e1a;
+    --night-soft: #141826;
+    --moon: #d4d0c4;
+    --moon-glow: rgba(212, 208, 196, 0.15);
+    --fog: rgba(120, 130, 150, 0.08);
+    --text-primary: #e8e4d8;
+    --text-muted: #8a8478;
+    --accent-blood: #6b1f1f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Cormorant Garamond', serif;
+    background: var(--night-deep);
+    color: var(--text-primary);
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ============ LOADING OVERLAY (UIL OGEN) ============ */
+  .loader {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 60px;
+    opacity: 1;
+    transition: opacity 1.5s ease, visibility 1.5s ease;
+  }
+
+  .loader.done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Lock scroll while loader is visible */
+  body.loading {
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  .owl-eye {
+    position: relative;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%,
+      #fff8b0 0%,
+      #ffd84d 25%,
+      #d49000 55%,
+      #5a3000 85%,
+      #1a0a00 100%);
+    box-shadow:
+      0 0 30px rgba(255, 200, 50, 0.6),
+      0 0 60px rgba(255, 150, 30, 0.3),
+      inset 0 0 15px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    animation:
+      eye-appear 1.2s ease 0.3s forwards,
+      eye-blink 3.5s ease 1.8s infinite;
+  }
+
+  /* Pupil */
+  .owl-eye::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 22px;
+    height: 22px;
+    background: #000;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: inset 2px 2px 4px rgba(40, 20, 0, 0.8);
+    animation: pupil-shift 4s ease-in-out 1.5s infinite;
+  }
+
+  /* Tiny highlight on pupil */
+  .owl-eye::after {
+    content: '';
+    position: absolute;
+    top: 38%;
+    left: 44%;
+    width: 4px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+  }
+
+  /* Subtle floating motion */
+  .owl-pair {
+    display: flex;
+    gap: 60px;
+    animation: owl-hover 5s ease-in-out infinite;
+  }
+
+  @keyframes eye-appear {
+    0% { opacity: 0; transform: scale(0.3); }
+    60% { opacity: 1; transform: scale(1.1); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes eye-blink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.05); }
+    97% { transform: scaleY(1); }
+  }
+
+  @keyframes pupil-shift {
+    0%, 100% { transform: translate(-50%, -50%); }
+    25% { transform: translate(-30%, -50%); }
+    50% { transform: translate(-50%, -50%); }
+    75% { transform: translate(-70%, -50%); }
+  }
+
+  @keyframes owl-hover {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  /* Faint whisper text under the eyes */
+  .loader-text {
+    position: absolute;
+    bottom: 30%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.6em;
+    color: rgba(255, 200, 100, 0.4);
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeIn 1.5s ease 2s forwards;
+  }
+
+  /* ============ FIXED BACKGROUND LAYERS (parallax) ============ */
+  .scene {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  /* Sky gradient with vignette */
+  .sky {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 30%, #1a1f33 0%, #0a0e1a 40%, #050810 100%),
+      linear-gradient(180deg, #0a0e1a 0%, #050810 100%);
+  }
+
+  /* Subtle nebula/cloud wisps */
+  .nebula {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 600px 200px at 20% 25%, rgba(70, 50, 80, 0.15), transparent),
+      radial-gradient(ellipse 800px 300px at 80% 40%, rgba(40, 30, 60, 0.2), transparent),
+      radial-gradient(ellipse 500px 150px at 50% 15%, rgba(60, 70, 90, 0.1), transparent);
+    filter: blur(20px);
+  }
+
+  /* Stars */
+  .stars {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, white, transparent),
+      radial-gradient(1px 1px at 25% 35%, white, transparent),
+      radial-gradient(1px 1px at 45% 12%, white, transparent),
+      radial-gradient(2px 2px at 67% 23%, white, transparent),
+      radial-gradient(1px 1px at 82% 8%, white, transparent),
+      radial-gradient(1px 1px at 91% 28%, white, transparent),
+      radial-gradient(1px 1px at 33% 5%, white, transparent),
+      radial-gradient(2px 2px at 55% 38%, white, transparent),
+      radial-gradient(1px 1px at 7% 42%, white, transparent),
+      radial-gradient(1px 1px at 73% 45%, white, transparent),
+      radial-gradient(1px 1px at 18% 8%, white, transparent),
+      radial-gradient(1px 1px at 88% 14%, white, transparent),
+      radial-gradient(1px 1px at 38% 28%, rgba(255,255,255,0.6), transparent),
+      radial-gradient(1px 1px at 62% 6%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(1px 1px at 95% 38%, rgba(255,255,255,0.5), transparent);
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    animation: twinkle 4s ease-in-out infinite alternate;
+  }
+
+  .stars-2 {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 22% 15%, white, transparent),
+      radial-gradient(1px 1px at 48% 32%, white, transparent),
+      radial-gradient(1px 1px at 78% 18%, white, transparent),
+      radial-gradient(1px 1px at 15% 28%, white, transparent),
+      radial-gradient(1px 1px at 60% 42%, white, transparent),
+      radial-gradient(2px 2px at 85% 35%, white, transparent),
+      radial-gradient(1px 1px at 5% 12%, white, transparent),
+      radial-gradient(1px 1px at 42% 22%, white, transparent);
+    animation: twinkle 6s ease-in-out infinite alternate-reverse;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  /* Moon */
+  .moon {
+    position: absolute;
+    top: 12%;
+    right: 18%;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e8e3d4, #b8b3a4 70%, #8a8578);
+    box-shadow:
+      0 0 60px rgba(212, 208, 196, 0.3),
+      0 0 120px rgba(212, 208, 196, 0.15),
+      inset -8px -8px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  .moon::before {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.15);
+    top: 25%;
+    left: 30%;
+    box-shadow:
+      20px 15px 0 -2px rgba(0,0,0,0.15),
+      35px 40px 0 -3px rgba(0,0,0,0.12),
+      10px 50px 0 -1px rgba(0,0,0,0.1);
+  }
+
+  /* Shooting stars container */
+  .shooting-stars { position: absolute; inset: 0; pointer-events: none; }
+
+  .shooting-star {
+    position: absolute;
+    width: 100px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, white, white);
+    opacity: 0;
+    transform-origin: right center;
+  }
+
+  .shooting-star::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: -1px;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 0 8px white, 0 0 16px rgba(255,255,255,0.6);
+  }
+
+  .shooting-star.s1 {
+    top: 18%; left: 0;
+    animation: shoot1 12s linear infinite;
+  }
+  .shooting-star.s2 {
+    top: 8%; left: 0;
+    animation: shoot2 18s linear infinite;
+    animation-delay: 5s;
+  }
+  .shooting-star.s3 {
+    top: 28%; left: 0;
+    animation: shoot3 15s linear infinite;
+    animation-delay: 9s;
+  }
+
+  @keyframes shoot1 {
+    0% { transform: translateX(-100px) translateY(0) rotate(15deg); opacity: 0; }
+    2% { opacity: 1; }
+    8% { transform: translateX(100vw) translateY(150px) rotate(15deg); opacity: 0; }
+    100% { transform: translateX(100vw) translateY(150px) rotate(15deg); opacity: 0; }
+  }
+  @keyframes shoot2 {
+    0% { transform: translateX(-100px) translateY(0) rotate(20deg); opacity: 0; }
+    2% { opacity: 1; }
+    7% { transform: translateX(110vw) translateY(200px) rotate(20deg); opacity: 0; }
+    100% { transform: translateX(110vw) translateY(200px) rotate(20deg); opacity: 0; }
+  }
+  @keyframes shoot3 {
+    0% { transform: translateX(-100px) translateY(0) rotate(12deg); opacity: 0; }
+    3% { opacity: 1; }
+    9% { transform: translateX(120vw) translateY(120px) rotate(12deg); opacity: 0; }
+    100% { transform: translateX(120vw) translateY(120px) rotate(12deg); opacity: 0; }
+  }
+
+  /* Distant mountains */
+  .mountains {
+    position: absolute;
+    bottom: 30%;
+    left: 0;
+    width: 100%;
+    height: 35%;
+    background:
+      linear-gradient(180deg, transparent, var(--night-deep)),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='none'><polygon points='0,300 0,180 80,140 160,170 240,100 320,150 400,80 480,130 560,90 640,160 720,110 800,140 880,90 960,150 1040,120 1120,170 1200,140 1200,300' fill='%23080c18'/></svg>") bottom/cover no-repeat;
+    opacity: 0.9;
+  }
+
+  /* Forest layers */
+  .forest {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+  }
+
+  /* Far forest */
+  .forest-far {
+    height: 35%;
+    bottom: 15%;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'><g fill='%230a0f1c'><polygon points='0,200 0,120 40,80 60,120 80,60 100,110 130,90 150,40 170,100 200,70 230,110 260,50 290,100 320,80 350,30 380,90 410,70 440,110 470,60 500,100 530,80 560,40 590,90 620,70 650,110 680,50 710,100 740,80 770,30 800,90 830,70 860,110 890,60 920,100 950,80 980,40 1010,90 1040,70 1070,110 1100,50 1130,100 1160,80 1200,90 1200,200'/></g></svg>") bottom/cover no-repeat;
+    filter: blur(1px);
+  }
+
+  /* Mid forest */
+  .forest-mid {
+    height: 28%;
+    bottom: 8%;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'><g fill='%23060a14'><polygon points='0,200 0,100 30,60 50,90 70,30 90,80 110,50 140,90 160,20 180,70 210,40 240,90 270,30 300,80 330,50 360,10 390,70 420,40 450,90 480,30 510,80 540,50 570,10 600,70 630,40 660,90 690,30 720,80 750,50 780,10 810,70 840,40 870,90 900,30 930,80 960,50 990,10 1020,70 1050,40 1080,90 1110,30 1140,80 1170,50 1200,70 1200,200'/></g></svg>") bottom/cover no-repeat;
+  }
+
+  /* Near forest (with individual trees) */
+  .forest-near {
+    height: 22%;
+    bottom: 0;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'><g fill='%23030610'><polygon points='0,200 0,80 20,40 40,70 55,10 75,50 95,20 120,60 140,5 165,40 190,15 215,55 240,10 265,45 290,20 315,55 340,5 365,40 390,15 415,50 440,10 465,45 490,20 515,55 540,5 565,40 590,15 615,50 640,10 665,45 690,20 715,55 740,5 765,40 790,15 815,50 840,10 865,45 890,20 915,55 940,5 965,40 990,15 1015,50 1040,10 1065,45 1090,20 1115,55 1140,5 1165,40 1190,15 1200,30 1200,200'/></g></svg>") bottom/cover no-repeat;
+  }
+
+  /* Fog layers */
+  .fog {
+    position: absolute;
+    width: 200%;
+    height: 100px;
+    left: -50%;
+    background: linear-gradient(180deg, transparent, rgba(140, 150, 170, 0.06), transparent);
+    pointer-events: none;
+    filter: blur(8px);
+  }
+
+  .fog-1 {
+    bottom: 20%;
+    animation: drift 60s linear infinite;
+  }
+  .fog-2 {
+    bottom: 12%;
+    height: 80px;
+    animation: drift 90s linear infinite reverse;
+    opacity: 0.7;
+  }
+  .fog-3 {
+    bottom: 5%;
+    height: 60px;
+    animation: drift 75s linear infinite;
+    opacity: 0.5;
+  }
+
+  @keyframes drift {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(25%); }
+  }
+
+  /* Floating embers/dust */
+  .ember {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: rgba(255, 220, 180, 0.6);
+    border-radius: 50%;
+    box-shadow: 0 0 4px rgba(255, 200, 150, 0.4);
+    pointer-events: none;
+  }
+
+  /* ============ CONTENT ============ */
+  .content {
+    position: relative;
+    z-index: 10;
+  }
+
+  /* Hero / opening */
+  .hero {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 2rem;
+    position: relative;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.6em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+    opacity: 0;
+    transition: opacity 2s ease;
+  }
+
+  .hero-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(2.5rem, 7vw, 5.5rem);
+    font-weight: 400;
+    letter-spacing: 0.15em;
+    color: var(--text-primary);
+    text-shadow: 0 0 40px rgba(232, 228, 216, 0.2);
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    transition: opacity 2s ease;
+  }
+
+  .hero-subtitle {
+    font-style: italic;
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    color: var(--text-muted);
+    max-width: 500px;
+    opacity: 0;
+    transition: opacity 2s ease;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 3rem;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--text-muted);
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 2s ease;
+  }
+
+  /* Staggered fade-in once page is ready */
+  body.ready .hero-eyebrow { opacity: 1; transition-delay: 0.2s; }
+  body.ready .hero-title   { opacity: 1; transition-delay: 0.6s; }
+  body.ready .hero-subtitle{ opacity: 1; transition-delay: 1.1s; }
+  body.ready .scroll-hint  { opacity: 1; transition-delay: 1.8s; animation: bob 2s ease-in-out infinite 3s; }
+
+  @keyframes fadeIn {
+    to { opacity: 1; }
+  }
+
+  @keyframes bob {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(8px); }
+  }
+
+  /* Story sections */
+  .story-section {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6rem 2rem;
+  }
+
+  .story-block {
+    max-width: 640px;
+    background: rgba(5, 8, 16, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 3.5rem 3rem;
+    border: 1px solid rgba(232, 228, 216, 0.08);
+    border-radius: 2px;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  /* Decorative corner ornaments */
+  .story-block::before,
+  .story-block::after {
+    content: '';
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--text-muted);
+    opacity: 0.4;
+  }
+  .story-block::before {
+    top: -1px; left: -1px;
+    border-right: none;
+    border-bottom: none;
+  }
+  .story-block::after {
+    bottom: -1px; right: -1px;
+    border-left: none;
+    border-top: none;
+  }
+
+  .chapter-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.5em;
+    color: var(--accent-blood);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    text-align: center;
+  }
+
+  .chapter-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    text-align: center;
+    margin-bottom: 2rem;
+    color: var(--text-primary);
+  }
+
+  .chapter-divider {
+    text-align: center;
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+    letter-spacing: 1em;
+    font-size: 0.8rem;
+  }
+
+  .story-block p {
+    font-size: 1.15rem;
+    line-height: 1.9;
+    color: var(--text-primary);
+    margin-bottom: 1.3rem;
+    font-weight: 300;
+  }
+
+  .story-block p:first-of-type::first-letter {
+    font-family: 'Cinzel', serif;
+    font-size: 3rem;
+    float: left;
+    line-height: 1;
+    padding: 0.3rem 0.7rem 0 0;
+    color: var(--accent-blood);
+  }
+
+  /* Reveal animation */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 1.2s ease, transform 1.2s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Ending */
+  .ending {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .ending-mark {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    letter-spacing: 0.5em;
+    color: var(--accent-blood);
+    margin-bottom: 1rem;
+  }
+
+  .ending-text {
+    font-style: italic;
+    color: var(--text-muted);
+    font-size: 1rem;
+    letter-spacing: 0.2em;
+  }
+
+  /* Mobile */
+  @media (max-width: 640px) {
+    .story-block { padding: 2.5rem 1.5rem; }
+    .story-block p { font-size: 1.05rem; }
+    .moon { width: 60px; height: 60px; top: 8%; right: 10%; }
+  }
+</style>
+</head>
+<body class="loading">
+
+<!-- Loading overlay: uil-ogen in het donker -->
+<div class="loader">
+  <div class="owl-pair">
+    <div class="owl-eye"></div>
+    <div class="owl-eye"></div>
+  </div>
+  <div class="loader-text">Het bos ontwaakt</div>
+</div>
+
+<!-- Fixed background scene -->
+<div class="scene">
+  <div class="sky"></div>
+  <div class="nebula"></div>
+  <div class="stars"></div>
+  <div class="stars-2"></div>
+  <div class="moon"></div>
+
+  <div class="shooting-stars">
+    <div class="shooting-star s1"></div>
+    <div class="shooting-star s2"></div>
+    <div class="shooting-star s3"></div>
+  </div>
+
+  <div class="mountains" data-parallax="0.2"></div>
+  <div class="forest forest-far" data-parallax="0.4"></div>
+  <div class="fog fog-1"></div>
+  <div class="forest forest-mid" data-parallax="0.6"></div>
+  <div class="fog fog-2"></div>
+  <div class="forest forest-near" data-parallax="0.85"></div>
+  <div class="fog fog-3"></div>
+</div>
+
+<!-- Content -->
+<main class="content">
+
+  <section class="hero">
+    <div class="hero-eyebrow">Storytelling</div>
+    <h1 class="hero-title">Het Varkensbos</h1>
+    <p class="hero-subtitle">Sommige nachten zijn alleen donker omdat we ons verbeelden dat ze dat zijn.</p>
+    <div class="scroll-hint">↓ Scroll ↓</div>
+  </section>
+
+  <!-- 1. ORDINARY WORLD -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Een</div>
+      <h2 class="chapter-title">Eenentwintig Twaalf</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>Storm zat op de rand van zijn bed en keek voor de zoveelste keer op zijn telefoon. 21:12. Tomás zou allang klaar moeten zijn met werken.</p>
+      <p>Van beneden klonk het zachte gezoem van de televisie, vermengd met het tikken van de regen tegen het raam. Het was zo'n avond waarop alles nét iets stiller leek dan normaal. Alsof de wereld even inhield.</p>
+      <p>Storm zuchtte, pakte zijn jas van de stoel en trok hem aan. "Dan ga ik zelf wel," mompelde hij.</p>
+      <p>Buiten sloeg de frisse lucht meteen tegen zijn gezicht. Hij stapte op zijn fiets en trapte het stille dorp Rietdijk door. De lantaarnpalen wierpen lange, gele strepen over het natte asfalt. Zijn banden gleden zacht sissend over de weg.</p>
+    </article>
+  </section>
+
+  <!-- 2. CALL TO ADVENTURE -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Twee</div>
+      <h2 class="chapter-title">De Pizzeria</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>Hoe dichter hij bij de pizzeria kwam, hoe meer hij het al rook. Een walm van warme pizzalucht stroomde naar buiten toen Storm de deur openduwde. Gesmolten kaas, kruiden en deeg vermengden zich tot een zware, bijna verstikkende geur. Het contrast met de koude buitenlucht maakte hem even duizelig.</p>
+      <p>"Yo," klonk het van achter de balie. Tomás stond daar nog in zijn werkkleding, een beetje bezweet, zijn haar rommelig naar achteren gedrukt. "Dacht al dat je niet meer kwam."</p>
+      <p>Storm haalde zijn schouders op. "Je appte niet terug."</p>
+      <p>"Ja, was druk," zei Tomás terwijl hij een doos dichtklapte. "Maar ik ben zo klaar. Nog één bestelling."</p>
+      <p>Storm leunde tegen de muur en keek om zich heen. De pizzeria was bijna leeg. Alleen het gezoem van de oven en het zachte tikken van de regen tegen de ramen vulden de ruimte. Ze praatten over niks: school, een film die Tomás had gezien, iemand op zijn werk die hem irriteerde. Gewone dingen. Fijne dingen.</p>
+      <p>Een kwartier later fietsten ze samen de nacht in.</p>
+    </article>
+  </section>
+
+  <!-- 3. REFUSAL OF THE CALL -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Drie</div>
+      <h2 class="chapter-title">Het Varkensbos</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>"We kunnen via het Varkensbos," zei Tomás, zijn stem gewoon, alsof hij een route door het centrum voorstelde. "Scheelt een stuk."</p>
+      <p>Storm keek opzij. "In het donker?"</p>
+      <p>"Het is gewoon een weg."</p>
+      <p>Storm aarzelde. Hij kende de verhalen, iedereen op school kende ze. Verhalen over kinderen die er waren weggelopen en pas drie dagen later teruggevonden, niet wetende waar ze waren geweest. Onzin natuurlijk. Het soort onzin dat ouder wordt door doorvertellen.</p>
+      <p>"Doe niet zo'n watje," zei Tomás zonder om te kijken.</p>
+      <p>Het was inderdaad gewoon een weg. Smaller dan de hoofdstraat, met aan weerszijden bomen die steeds dichter op elkaar kwamen te staan naarmate ze verder reden. De lantaarns hielden op bij de bosrand. Daarna waren er alleen nog hun fietslampjes, twee smalle strepen licht op het grindpad.</p>
+      <p>Het landgoed dook op zonder aankondiging. Een donkere massa achter de bomen, een breed voorportaal, een dak met een doorgezakte rand, ramen die niets terugkaatsten. Storm keek er even naar terwijl hij passeerde. Er bewoog niets. Er was niets te zien.</p>
+      <p>"Ziet er verlaten uit," zei hij.</p>
+      <p>"Is het ook," zei Tomás. "Al jaren."</p>
+      <p>Ze trapten door.</p>
+    </article>
+  </section>
+
+  <!-- 4. MEETING THE MENTOR -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Vier</div>
+      <h2 class="chapter-title">Veerle</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>Het feest van Nick was precies zoals Storms feesten altijd waren: te warm, te luid, en toch fijn om te zijn. In de keuken stond Veerle.</p>
+      <p>Ze kende Storm vaag, een gezicht van school, iemand die altijd iets leek te weten wat anderen niet wisten. Ze stond midden in de keuken, een biertje in haar hand, een gesprek voerend met niemand in het bijzonder.</p>
+      <p>"Je raadt nooit wat we net gezien hebben," zei Storm terwijl hij naast haar kwam staan.</p>
+      <p>Veerle keek hem aan. "Vertel."</p>
+      <p>"We zijn via het Varkensbos gefietst. Daar staat een landgoed, gewoon midden tussen de bomen. Echt een gigantisch ding. Ik weet niet hoe het kan dat ik er nog nooit van had gehoord."</p>
+      <p>"Het Varkensbos Landgoed?" Veerles ogen lichtten op. "Tuurlijk weet ik dat. Iedereen weet dat. Maar je hebt het van buiten gezien, niet van binnen."</p>
+      <p>"Het zag er behoorlijk dichtgetimmerd uit."</p>
+      <p>"Dat is het ook niet. Mijn neef is er een keer in geweest." Ze nam een slok. "Hij zegt dat de hele inboedel er nog staat. Stoelen, een piano, schilderijen aan de muur. Alsof er gewoon op een dag iemand is opgestaan en nooit meer is teruggekomen."</p>
+      <p>Storm fronste. "Dat verzin je."</p>
+      <p>"Loop dan mee. Het is tien minuten lopen, max." Ze keek hem recht aan. "Of je gaat één keer in je leven door zo'n deur, Storm. Of je gaat er nooit doorheen."</p>
+      <p>Storm aarzelde. "Het is bijna middernacht."</p>
+      <p>"Precies," zei Veerle, alsof dat het argument versterkte.</p>
+    </article>
+  </section>
+
+  <!-- 5. CROSSING THE THRESHOLD -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Vijf</div>
+      <h2 class="chapter-title">Het Pad</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>Het bos slikt je sneller op dan je verwacht. Eerst waren er nog straatlantaarns, dan alleen nog hun telefoonlampen die witte cirkels op het grindpad wierpen. De bomen sloten zich boven hen samen, en de geluiden van het feest losten op in iets ouders. Het ritme van voetstappen. Het kraken van takken. Het ruisen van wind door bladeren.</p>
+      <p>Storm keek één keer over zijn schouder. Het licht van Nicks huis was verdwenen alsof het er nooit was geweest. Alleen het pad bleef nog over, en de twee silhouetten voor hem.</p>
+      <p>Hij stopte met omkijken.</p>
+    </article>
+  </section>
+
+  <!-- 6. TESTS, ALLIES, ENEMIES -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Zes</div>
+      <h2 class="chapter-title">De Kreet</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>En toen, zo doordringend dat Storm stilstond, een kreet.</p>
+      <p>Hoog. Schril. Bijna menselijk.</p>
+      <p>Ze stonden alle drie stil. Storm voelde zijn hart een slag overslaan.</p>
+      <p>"Wat was dat?" fluisterde Tomás.</p>
+      <p>Niemand antwoordde. Ze tuurden in de duisternis tussen de stammen. Niets bewoog. Alleen de wind, en ver weg het zachte geritsel van iets kleins in het struikgewas.</p>
+      <p>Veerle liep gewoon door. Tomás aarzelde één tel, toen volgde hij. Storm bleef nog even staan, zijn ogen gericht op het punt waar het geluid vandaan was gekomen. Er was niets. Er was nooit iets geweest.</p>
+      <p>Hij liep ze achterna.</p>
+    </article>
+  </section>
+
+  <!-- 7. APPROACH TO THE INMOST CAVE -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Zeven</div>
+      <h2 class="chapter-title">De Voordeur</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>Het Varkensbos Landgoed tekende zich af als een donkere massa tegen de lucht. Groter dan Storm had verwacht. Veerle duwde de voordeur open. Die bewoog te makkelijk, alsof hij al jaren op iemand had gewacht.</p>
+      <p>De geur trof hen meteen. Muf. Zwaar van vocht en vergane tijd. Alsof de lucht zelf al tientallen jaren niet meer was ververst. In het schijnsel van hun telefoons was te zien hoe de verf van de muren afbladderde in lange, gekrulde stroken, als schors van een zieke boom. Op de vloer lagen donkere vlekken van vocht. In een hoek hing een spinnenweb zo groot als een deken, roerloos in de stilte.</p>
+      <p>Boven hun hoofden trok wind door de balken. Een laag, bijna zacht gekreun, het hout dat zette en kromp in de nacht. Ergens ratelde een losse dakpan. Druppels tikten in een onregelmatig ritme tegen het glas van een raam dat niet meer goed sloot.</p>
+      <p>"Gezellig," zei Tomás droog.</p>
+    </article>
+  </section>
+
+  <!-- 8. THE ORDEAL -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Acht</div>
+      <h2 class="chapter-title">Twaalf Slagen</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>De trap was smal. Bij elke trede kraakte het hout luid, alsof het protesteerde tegen hun aanwezigheid. Schraak. Kraak. Schraak. Storm telde ze onwillekeurig. Op de tiende bleef hij even staan en keek naar beneden. De voordeur stond nog open. Buiten bewogen de takken. Dat was alles wat hij zag.</p>
+      <p>Boven was een lange gang met deuren aan weerskanten, allemaal op een kier. Het licht van hun telefoons scheen door de spleten en wierp lange schaduwstrepen over de vloer.</p>
+      <p>En toen bevroor Tomás.</p>
+      <p>"Horen jullie dat?!" fluisterde hij, zijn stem een octaaf hoger dan normaal.</p>
+      <p>Ze hielden allemaal hun adem in. Daar. Vanuit het donker, ergens achter de verste deur. Dezelfde kreet als in het bos: hoog, doordringend, schril.</p>
+      <p>Veerle opende haar mond om iets te zeggen. En toen begon de klok.</p>
+      <p><em>DUNG.</em></p>
+      <p>Ze verstijfden.</p>
+      <p><em>DUNG.</em></p>
+      <p>Het geluid welde op vanuit de muren zelf, resoneerde door het hout onder hun voeten, trilde langs de plafondbalken. Ergens in het huis sloeg een oude staande klok de uren.</p>
+      <p><em>DUNG.</em></p>
+      <p>Niemand bewoog. Buiten gierde de wind plotseling harder. Een deur aan het einde van de gang sloeg langzaam verder open, niet snel, niet dramatisch, gewoon… verder. Alsof iemand hem zachtjes duwde.</p>
+      <p><em>DUNG.</em></p>
+      <p>"Gast," zei Storm uiteindelijk, zijn stem vlak en ongelovig. "What the fuck."</p>
+      <p><em>DUNG. DUNG. DUNG.</em></p>
+      <p>Twaalf slagen. Middernacht. En daarna, stilte.</p>
+    </article>
+  </section>
+
+  <!-- 9. REWARD -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Negen</div>
+      <h2 class="chapter-title">De Vensterbank</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>Ze stonden er gewoon. Drie mensen op een gammele vloer, omringd door verf die afbladderde en wind die zuchtte.</p>
+      <p>Veerle begon te lachen. Zacht eerst, dan harder, tot ze haar hand voor haar mond moest houden. Ze liep naar de deur aan het einde van de gang en duwde hem helemaal open.</p>
+      <p>Daar zat hij. Op een gebarsten vensterbank, zijn veren opgebold tegen de kou, zijn ronde ogen glinsterend in het licht van hun telefoons.</p>
+      <p>Een uil.</p>
+      <p>Hij keek hen aan met de uitdrukking van iemand die al tientallen jaren niet meer verrast was door mensen die zichzelf bang maakten in zijn huis. Toen draaide hij zijn kop weg, alsof ze zijn aandacht niet waard waren, en liet een laatste, hoge kreet horen, precies dezelfde als in het bos.</p>
+      <p>Storm stond hem aan te staren. De klok. De wind. De deur. De kreet. Alles wat zijn hartslag had verdubbeld, alles wat zijn hersenen hadden omgezet in iets dreigends, iets groters, iets wat op hen had gewacht.</p>
+      <p>Een uil op een vensterbank. Een klok die de uren sloeg. Wind die een deur duwde. Doodgewone dingen.</p>
+    </article>
+  </section>
+
+  <!-- 10. THE ROAD BACK -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Tien</div>
+      <h2 class="chapter-title">Terug Door het Bos</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>Ze liepen het landgoed uit alsof er niets was gebeurd. Veerle voorop, nog na-grinnikend, Tomás achter haar, hoofdschuddend. Storm bleef nog even op de drempel staan. Hij keek terug de gang in.</p>
+      <p>Er was niets veranderd. De verf bladderde nog steeds af. De wind kreunde nog steeds in de balken. Maar de gang was kleiner geworden. Of misschien was hij dat altijd al geweest.</p>
+      <p>Hij trok de deur achter zich dicht.</p>
+      <p>Het pad terug door het bos voelde anders. Korter. Lichter. Dezelfde takken, dezelfde geluiden, dezelfde duisternis tussen de stammen, en toch. Storm betrapte zichzelf erop dat hij niet meer luisterde naar wat er achter hem klonk.</p>
+    </article>
+  </section>
+
+  <!-- 11. RESURRECTION -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Elf</div>
+      <h2 class="chapter-title">Wat Hij Had Gemaakt</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>Halverwege bleef hij staan.</p>
+      <p>"Kom je?" riep Tomás van een paar meter verderop.</p>
+      <p>"Ja," zei Storm. "Zo."</p>
+      <p>Hij dacht aan hoe de avond was begonnen. Hoe hij op de rand van zijn bed had gezeten, starend naar zijn telefoon, zichzelf wijsmakend dat er iets mis was omdat iemand niet had teruggeappt. Hoe hij van elke stilte iets had gemaakt. Van elke schaduw langs de weg een reden om sneller te fietsen. Van een uil een spook. Van een klok een waarschuwing. Van een wind een hand die een deur duwde.</p>
+      <p>Je maakt jezelf zo gek als je wilt. Dat was het. Dingen worden in je hoofd altijd groter dan ze in het echt zijn: donkerder, dichterbij, dreigender. En je merkt het pas als je er weer uit bent gestapt en terugkijkt naar wat het werkelijk was. Een huis. Een vogel. Een avond.</p>
+      <p>Storm haalde diep adem en liep verder.</p>
+    </article>
+  </section>
+
+  <!-- 12. RETURN WITH THE ELIXIR -->
+  <section class="story-section">
+    <article class="story-block reveal">
+      <div class="chapter-label">Hoofdstuk Twaalf</div>
+      <h2 class="chapter-title">Rietdijk</h2>
+      <div class="chapter-divider">· · ·</div>
+      <p>Het was bijna één uur toen Storm zijn fiets in het rek tegen de garage zette. De regen was opgehouden. De straat lag er glad en zwart bij, en in de lucht boven het dorp Rietdijk hingen de wolken nu uiteen, met hier en daar een ster ertussen.</p>
+      <p>Boven keek hij door zijn slaapkamerraam naar buiten. Het was dezelfde straat als vier uur geleden. Dezelfde lantaarns, dezelfde stilte, hetzelfde tikken van afdruppelend water uit de goot. Maar iets klopte er anders. De stilte was niet meer iets om te vullen. Hij was er gewoon. Hij hoefde niets te betekenen.</p>
+      <p>Op zijn nachtkastje lag zijn telefoon. Hij keek er één keer naar, draaide hem toen om met de schermkant naar beneden, en deed het licht uit.</p>
+      <p>Ergens, ver weg in het bos, krijste een uil. Storm hoorde het, glimlachte even in het donker, en viel in slaap.</p>
+    </article>
+  </section>
+
+  <section class="ending">
+    <div class="ending-mark">· EIND ·</div>
+    <p class="ending-text">je maakt jezelf zo gek als je wilt</p>
+  </section>
+
+</main>
+
+<script>
+  // Wait for the page to fully load (all images, fonts, etc.) before fading the loader.
+  // Also enforce a minimum display time so the owl-eye animation has time to breathe.
+  const MIN_LOADER_TIME = 2200; // ms — gives the eyes time to appear + settle
+  const FAILSAFE_MAX = 10000;   // ms — never hold the user hostage
+  const startTime = Date.now();
+  let dismissed = false;
+
+  function dismissLoader() {
+    if (dismissed) return;
+    dismissed = true;
+    const loader = document.querySelector('.loader');
+    if (loader) loader.classList.add('done');
+    // Trigger the staggered hero fade-in
+    document.body.classList.add('ready');
+    document.body.classList.remove('loading');
+    // Remove from DOM after the fade completes so it can't block clicks
+    setTimeout(() => { if (loader) loader.style.display = 'none'; }, 1600);
+  }
+
+  function tryDismiss() {
+    const elapsed = Date.now() - startTime;
+    const wait = Math.max(0, MIN_LOADER_TIME - elapsed);
+    setTimeout(dismissLoader, wait);
+  }
+
+  if (document.readyState === 'complete') {
+    tryDismiss();
+  } else {
+    window.addEventListener('load', tryDismiss);
+  }
+
+  // Failsafe in case something never finishes loading
+  setTimeout(dismissLoader, FAILSAFE_MAX);
+
+  // Parallax scroll effect
+  const parallaxElements = document.querySelectorAll('[data-parallax]');
+
+  function updateParallax() {
+    const scrollY = window.scrollY;
+    parallaxElements.forEach(el => {
+      const speed = parseFloat(el.dataset.parallax);
+      el.style.transform = `translateY(${scrollY * speed * 0.3}px)`;
+    });
+  }
+
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(() => {
+        updateParallax();
+        ticking = false;
+      });
+      ticking = true;
+    }
+  });
+
+  // Reveal on scroll
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.15 });
+
+  revealEls.forEach(el => observer.observe(el));
+
+  // Floating embers (dust particles)
+  const scene = document.querySelector('.scene');
+  for (let i = 0; i < 25; i++) {
+    const ember = document.createElement('div');
+    ember.className = 'ember';
+    const startX = Math.random() * 100;
+    const startY = 60 + Math.random() * 40;
+    const duration = 15 + Math.random() * 20;
+    const delay = Math.random() * 20;
+    const drift = (Math.random() - 0.5) * 200;
+
+    ember.style.left = startX + '%';
+    ember.style.top = startY + '%';
+    ember.style.animation = `float-${i} ${duration}s ease-in-out ${delay}s infinite`;
+    ember.style.opacity = (0.3 + Math.random() * 0.5).toString();
+
+    // Inject unique keyframes for each ember
+    const styleSheet = document.styleSheets[0];
+    const keyframes = `@keyframes float-${i} {
+      0% { transform: translate(0, 0); opacity: 0; }
+      10% { opacity: ${0.3 + Math.random() * 0.5}; }
+      90% { opacity: ${0.3 + Math.random() * 0.5}; }
+      100% { transform: translate(${drift}px, -${200 + Math.random() * 200}px); opacity: 0; }
+    }`;
+    try {
+      styleSheet.insertRule(keyframes, styleSheet.cssRules.length);
+    } catch (e) {}
+
+    scene.appendChild(ember);
+  }
+
+  // Trigger random extra shooting stars
+  function spawnShootingStar() {
+    const star = document.createElement('div');
+    star.className = 'shooting-star';
+    star.style.top = (Math.random() * 30) + '%';
+    star.style.left = '0';
+    const angle = 10 + Math.random() * 15;
+    const duration = 1.2 + Math.random() * 0.8;
+    star.style.animation = `none`;
+
+    document.querySelector('.shooting-stars').appendChild(star);
+
+    requestAnimationFrame(() => {
+      star.style.transition = `transform ${duration}s linear, opacity ${duration}s linear`;
+      star.style.transform = `translateX(110vw) translateY(${100 + Math.random() * 150}px) rotate(${angle}deg)`;
+      star.style.opacity = '1';
+      setTimeout(() => { star.style.opacity = '0'; }, duration * 800);
+      setTimeout(() => { star.remove(); }, duration * 1000 + 200);
+    });
+  }
+
+  // Random shooting stars every 7-15 seconds
+  function scheduleStar() {
+    const delay = 7000 + Math.random() * 8000;
+    setTimeout(() => {
+      spawnShootingStar();
+      scheduleStar();
+    }, delay);
+  }
+  scheduleStar();
+</script>
+
+</body>
+</html>
